@@ -46,7 +46,7 @@ jobs:
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          brew install carthage
+          brew install carthage swiftgen swiftformat swiftlint
           cd Vendor/Swiftfin
           carthage version
           carthage bootstrap --use-xcframeworks --platform iOS --cache-builds
