@@ -1,0 +1,88 @@
+name: Build libtorrent for iOS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/libtorrent-ios.yml"
+      - "Vendor/Libtorrent/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-arm64:
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Check out SwiftTo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          brew update
+          brew install cmake ninja boost
+
+      - name: Fetch pinned libtorrent source
+        env:
+          LIBTORRENT_COMMIT: c7789c71b312760e31b4ea5a11104fb2070f043a
+        run: |
+          git clone https://github.com/arvidn/libtorrent.git .build/libtorrent
+          git -C .build/libtorrent checkout "$LIBTORRENT_COMMIT"
+          test "$(git -C .build/libtorrent rev-parse HEAD)" = "$LIBTORRENT_COMMIT"
+
+      - name: Configure and build iOS device library
+        env:
+          BOOST_PREFIX: /opt/homebrew/opt/boost
+        run: |
+          set -euxo pipefail
+          mkdir -p .build/stage
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          cmake -S .build/libtorrent -B .build/libtorrent-ios -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="$SDK" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DBoost_NO_BOOST_CMAKE=ON \
+            -DBoost_INCLUDE_DIR="$BOOST_PREFIX/include" \
+            -Ddht=ON \
+            -Dencryption=ON \
+            -Dgnutls=OFF \
+            -Dbuild_tests=OFF \
+            -Dbuild_examples=OFF \
+            -Dbuild_tools=OFF \
+            -Dpython-bindings=OFF \
+            -DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE \
+            -DCMAKE_DISABLE_FIND_PACKAGE_GnuTLS=TRUE \
+            -DCMAKE_DISABLE_FIND_PACKAGE_LibGcrypt=TRUE \
+            -DCMAKE_INSTALL_PREFIX="$PWD/.build/stage"
+          cmake --build .build/libtorrent-ios --parallel 3
+          cmake --install .build/libtorrent-ios
+
+      - name: Package device XCFramework
+        run: |
+          set -euxo pipefail
+          mkdir -p .build/stage/include/boost .build/stage/licenses
+          cp -R /opt/homebrew/opt/boost/include/boost .build/stage/include/
+          cp /opt/homebrew/opt/boost/share/doc/boost/LICENSE_1_0.txt .build/stage/licenses/Boost-1.0.txt
+          cp .build/libtorrent/COPYING .build/stage/licenses/libtorrent-COPYING.txt
+          mkdir -p .build/output
+          xcodebuild -create-xcframework \
+            -library .build/stage/lib/libtorrent-rasterbar.a \
+            -headers .build/stage/include \
+            -output .build/output/libtorrent.xcframework
+          file .build/stage/lib/libtorrent-rasterbar.a
+          xcrun --sdk iphoneos lipo -info .build/stage/lib/libtorrent-rasterbar.a
+
+      - name: Upload iOS XCFramework
+        uses: actions/upload-artifact@v4
+        with:
+          name: libtorrent-ios-arm64
+          path: |
+            .build/output/libtorrent.xcframework
+            .build/stage/licenses
+          if-no-files-found: error
+          retention-days: 14
