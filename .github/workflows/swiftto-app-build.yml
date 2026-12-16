@@ -33,36 +33,27 @@ jobs:
           xcodebuild -version
           git --version
 
-      - name: Restore Swift Package checkouts
-        id: spm-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: .ci-source-packages
-          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Vendor/Swiftfin/Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-swiftpm-
-
       - name: Prepare Git for reliable SwiftPM fetches
         run: |
           set -euo pipefail
           git config --global http.version HTTP/1.1
-          git config --global http.maxRequests 4
+          git config --global http.maxRequests 1
+          git config --global http.lowSpeedLimit 0
+          git config --global http.lowSpeedTime 999999
           git config --global core.compression 0
-          echo "SwiftPM cache hit: ${{ steps.spm-cache.outputs.cache-hit }}"
           du -sh .ci-source-packages 2>/dev/null || true
-          find .ci-source-packages -maxdepth 2 -type d 2>/dev/null | head -40 || true
 
       - name: Resolve Swift packages
-        timeout-minutes: 25
+        timeout-minutes: 35
         env:
           GIT_TERMINAL_PROMPT: "0"
-          GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-          GIT_HTTP_LOW_SPEED_TIME: "60"
+          GIT_HTTP_LOW_SPEED_LIMIT: "0"
+          GIT_HTTP_LOW_SPEED_TIME: "999999"
         run: |
           set -euo pipefail
           mkdir -p .ci-source-packages
-          for attempt in 1 2 3; do
-            echo "SwiftPM resolution attempt ${attempt}/3"
+          for attempt in 1 2 3 4 5; do
+            echo "SwiftPM resolution attempt ${attempt}/5"
             if xcodebuild -resolvePackageDependencies \
               -project Vendor/Swiftfin/Swiftfin.xcodeproj \
               -scheme Swiftfin \
@@ -70,19 +61,12 @@ jobs:
               -scmProvider system -onlyUsePackageVersionsFromResolvedFile; then
               exit 0
             fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "Swift package resolution failed after 3 attempts." >&2
+            if [ "$attempt" -eq 5 ]; then
+              echo "Swift package resolution failed after 5 attempts." >&2
               exit 1
             fi
             sleep $((attempt * 5))
           done
-
-      - name: Save Swift Package checkouts (including partial resolution)
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: .ci-source-packages
-          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Vendor/Swiftfin/Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       - name: Build Swiftfin app for iOS Simulator
         timeout-minutes: 30
