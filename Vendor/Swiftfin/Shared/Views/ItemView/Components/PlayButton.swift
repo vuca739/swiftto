@@ -217,7 +217,7 @@ private struct TorrentPlaybackSheet: View {
         NavigationStack {
             VStack(spacing: 16) {
                 if let player {
-                    VideoPlayer(player: player)
+                    AVKit.VideoPlayer(player: player)
                         .frame(minHeight: 220)
                 }
 
