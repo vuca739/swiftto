@@ -63,6 +63,31 @@ jobs:
           cmake --build .build/libtorrent-ios --parallel 3
           cmake --install .build/libtorrent-ios
 
+          SIM_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          cmake -S .build/libtorrent -B .build/libtorrent-simulator -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT="$SIM_SDK" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DBoost_NO_BOOST_CMAKE=ON \
+            -DBoost_INCLUDE_DIR="$BOOST_PREFIX/include" \
+            -Ddht=ON \
+            -Dencryption=ON \
+            -Dgnutls=OFF \
+            -Dbuild_tests=OFF \
+            -Dbuild_examples=OFF \
+            -Dbuild_tools=OFF \
+            -Dpython-bindings=OFF \
+            -DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE \
+            -DCMAKE_DISABLE_FIND_PACKAGE_GnuTLS=TRUE \
+            -DCMAKE_DISABLE_FIND_PACKAGE_LibGcrypt=TRUE \
+            -DCMAKE_INSTALL_PREFIX="$PWD/.build/stage-simulator"
+          cmake --build .build/libtorrent-simulator --parallel 3
+          cmake --install .build/libtorrent-simulator
+
       - name: Compile bridge and package SwiftToTorrent XCFramework
         run: |
           set -euxo pipefail
@@ -89,13 +114,35 @@ jobs:
             .build/stage/SwiftToTorrent.o \
             .build/stage/lib/libtorrent-rasterbar.a
 
+          SIM_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          xcrun --sdk iphonesimulator clang++ \
+            -std=c++17 \
+            -arch arm64 \
+            -isysroot "$SIM_SDK" \
+            -mios-simulator-version-min=16.0 \
+            -fvisibility=hidden \
+            -I .build/stage-simulator/include \
+            -I /opt/homebrew/opt/boost/include \
+            -I Native/SwiftToTorrent/include \
+            -c Native/SwiftToTorrent/SwiftToTorrent.cpp \
+            -o .build/stage-simulator/SwiftToTorrent.o
+
+          libtool -static \
+            -o .build/stage-simulator/lib/libSwiftToTorrent.a \
+            .build/stage-simulator/SwiftToTorrent.o \
+            .build/stage-simulator/lib/libtorrent-rasterbar.a
+
           xcodebuild -create-xcframework \
             -library .build/stage/lib/libSwiftToTorrent.a \
+            -headers Native/SwiftToTorrent/include \
+            -library .build/stage-simulator/lib/libSwiftToTorrent.a \
             -headers Native/SwiftToTorrent/include \
             -output .build/output/SwiftToTorrent.xcframework
 
           file .build/stage/lib/libSwiftToTorrent.a
           xcrun --sdk iphoneos lipo -info .build/stage/lib/libSwiftToTorrent.a
+          file .build/stage-simulator/lib/libSwiftToTorrent.a
+          xcrun --sdk iphonesimulator lipo -info .build/stage-simulator/lib/libSwiftToTorrent.a
 
       - name: Upload SwiftTo torrent engine XCFramework
         uses: actions/upload-artifact@v4

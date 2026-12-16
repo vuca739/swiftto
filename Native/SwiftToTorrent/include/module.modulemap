@@ -1,0 +1,4 @@
+module SwiftToTorrent [system] {
+    header "SwiftToTorrent.h"
+    export *
+}
