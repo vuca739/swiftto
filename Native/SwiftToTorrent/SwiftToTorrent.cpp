@@ -87,7 +87,7 @@ int32_t STTorrentStartMagnet(STTorrentEngine* engine, const char* magnetURI) {
 }
 
 int32_t STTorrentStartTorrentFile(STTorrentEngine* engine, const char* torrentFilePath) {
-    if (engine == nullptr || torrentFilePath == nullptr || torrentFilePath[0] == '\\0') {
+    if (engine == nullptr || torrentFilePath == nullptr || torrentFilePath[0] == '\0') {
         return ST_TORRENT_INVALID_ARGUMENT;
     }
 
