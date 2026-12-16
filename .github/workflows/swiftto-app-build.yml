@@ -41,7 +41,16 @@ jobs:
           git config --global http.lowSpeedLimit 0
           git config --global http.lowSpeedTime 999999
           git config --global core.compression 0
-          du -sh .ci-source-packages 2>/dev/null || true
+
+      - name: Install Carthage binary frameworks
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          brew install carthage
+          cd Vendor/Swiftfin
+          carthage version
+          carthage bootstrap --use-xcframeworks --platform iOS --cache-builds
+          test -d Carthage/Build/MobileVLCKit.xcframework
 
       - name: Resolve Swift packages
         timeout-minutes: 35
@@ -76,6 +85,7 @@ jobs:
             -project Vendor/Swiftfin/Swiftfin.xcodeproj \
             -scheme Swiftfin \
             -destination 'generic/platform=iOS Simulator' \
+            -arch arm64 \
             -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
             -disableAutomaticPackageResolution \
             -skipMacroValidation \
