@@ -11,7 +11,7 @@ import JellyfinAPI
 import Logging
 import SwiftUI
 #if os(iOS)
-import AVKit
+import VLCUI
 import SwiftToCore
 import UniformTypeIdentifiers
 #endif
@@ -205,7 +205,8 @@ private struct TorrentPlaybackSheet: View {
 
     @State private var magnetURI = ""
     @State private var files: [TorrentFileDescriptor] = []
-    @State private var player: AVPlayer?
+    @State private var playbackURL: URL?
+    @State private var vlcProxy = VLCVideoPlayer.Proxy()
     @State private var isPreparing = false
     @State private var errorMessage: String?
     @State private var isImportingTorrent = false
@@ -216,8 +217,9 @@ private struct TorrentPlaybackSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                if let player {
-                    AVKit.VideoPlayer(player: player)
+                if let playbackURL {
+                    VLCVideoPlayer(configuration: vlcConfiguration(for: playbackURL))
+                        .proxy(vlcProxy)
                         .frame(minHeight: 220)
                 }
 
@@ -310,8 +312,8 @@ private struct TorrentPlaybackSheet: View {
                         Button("New link") {
                             Task {
                                 await engine.stop()
-                                player?.pause()
-                                player = nil
+                                vlcProxy.stop()
+                                playbackURL = nil
                                 files = []
                                 errorMessage = nil
                             }
@@ -341,7 +343,7 @@ private struct TorrentPlaybackSheet: View {
             }
         }
         .onDisappear {
-            player?.pause()
+            vlcProxy.stop()
             Task { await engine.stop() }
         }
     }
@@ -363,15 +365,19 @@ private struct TorrentPlaybackSheet: View {
         isPreparing = false
     }
 
+    private func vlcConfiguration(for url: URL) -> VLCVideoPlayer.Configuration {
+        var configuration = VLCVideoPlayer.Configuration(url: url)
+        configuration.autoPlay = true
+        return configuration
+    }
+
     @MainActor
     private func play(_ file: TorrentFileDescriptor) async {
         isPreparing = true
         errorMessage = nil
         do {
             let url = try await engine.play(file: file)
-            let newPlayer = AVPlayer(url: url)
-            player = newPlayer
-            newPlayer.play()
+            playbackURL = url
         } catch {
             errorMessage = error.localizedDescription
         }
