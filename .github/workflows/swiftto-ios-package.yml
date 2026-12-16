@@ -24,6 +24,9 @@ jobs:
       - name: Show Xcode and Swift versions
         run: |
           xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-path
           swift --version
       - name: Build SwiftToCore for iOS 16 simulator
-        run: swift build --package-path SwiftToCore --triple arm64-apple-ios16.0-simulator
+        run: |
+          SDK_PATH="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          swift build --package-path SwiftToCore --sdk "$SDK_PATH" --triple arm64-apple-ios16.0-simulator
