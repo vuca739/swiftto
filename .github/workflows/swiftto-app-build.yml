@@ -34,12 +34,23 @@ jobs:
           git --version
 
       - name: Restore Swift Package checkouts
+        id: spm-cache
         uses: actions/cache/restore@v4
         with:
           path: .ci-source-packages
           key: ${{ runner.os }}-swiftpm-${{ hashFiles('Vendor/Swiftfin/Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: |
             ${{ runner.os }}-swiftpm-
+
+      - name: Prepare Git for reliable SwiftPM fetches
+        run: |
+          set -euo pipefail
+          git config --global http.version HTTP/1.1
+          git config --global http.maxRequests 4
+          git config --global core.compression 0
+          echo "SwiftPM cache hit: ${{ steps.spm-cache.outputs.cache-hit }}"
+          du -sh .ci-source-packages 2>/dev/null || true
+          find .ci-source-packages -maxdepth 2 -type d 2>/dev/null | head -40 || true
 
       - name: Resolve Swift packages
         timeout-minutes: 25
@@ -56,7 +67,7 @@ jobs:
               -project Vendor/Swiftfin/Swiftfin.xcodeproj \
               -scheme Swiftfin \
               -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
-              -scmProvider system; then
+              -scmProvider system \\\n              -onlyUsePackageVersionsFromResolvedFile; then
               exit 0
             fi
             if [ "$attempt" -eq 3 ]; then
