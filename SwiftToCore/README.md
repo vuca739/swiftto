@@ -36,3 +36,8 @@ Run with:
 ```sh
 swift test --package-path SwiftToCore
 ```
+
+
+## Embedded Torrent Engine
+
+SwiftTo is migrating its native torrent bridge to the MIT-licensed Stremio `enginefs` Rust engine with the pure-Rust `librqbit` backend. The `Native/SwiftToRust` crate exposes a narrow C ABI for magnet and `.torrent` input, file enumeration, and bounded byte-range reads. CI builds device and simulator XCFramework slices before SwiftPM resolution. The existing libtorrent engine remains isolated on `main` until iOS compilation and playback validation pass.
