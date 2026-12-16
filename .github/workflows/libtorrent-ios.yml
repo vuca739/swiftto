@@ -67,7 +67,7 @@ jobs:
           set -euxo pipefail
           mkdir -p .build/stage/include/boost .build/stage/licenses
           cp -R /opt/homebrew/opt/boost/include/boost .build/stage/include/
-          cp /opt/homebrew/opt/boost/share/doc/boost/LICENSE_1_0.txt .build/stage/licenses/Boost-1.0.txt
+          curl -fsSL https://www.boost.org/LICENSE_1_0.txt -o .build/stage/licenses/Boost-1.0.txt
           cp .build/libtorrent/COPYING .build/stage/licenses/libtorrent-COPYING.txt
           mkdir -p .build/output
           xcodebuild -create-xcframework \
