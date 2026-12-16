@@ -5,6 +5,7 @@ on:
     paths:
       - "Vendor/Swiftfin/**"
       - "SwiftToCore/**"
+      - "Native/SwiftToRust/**"
       - ".github/workflows/swiftto-app-build.yml"
   pull_request:
     paths:
@@ -27,6 +28,21 @@ jobs:
     steps:
       - name: Check out SwiftTo
         uses: actions/checkout@v4
+
+      - name: Build embedded Rust torrent XCFramework
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          cargo build --release --manifest-path Native/SwiftToRust/Cargo.toml --target aarch64-apple-ios
+          cargo build --release --manifest-path Native/SwiftToRust/Cargo.toml --target aarch64-apple-ios-sim
+          mkdir -p SwiftToCore/Binaries
+          rm -rf SwiftToCore/Binaries/SwiftToRustTorrent.xcframework
+          xcodebuild -create-xcframework \
+            -library Native/SwiftToRust/target/aarch64-apple-ios/release/libswiftto_rust_torrent.a \
+            -headers Native/SwiftToRust/include \
+            -library Native/SwiftToRust/target/aarch64-apple-ios-sim/release/libswiftto_rust_torrent.a \
+            -headers Native/SwiftToRust/include \
+            -output SwiftToCore/Binaries/SwiftToRustTorrent.xcframework
 
       - name: Show Xcode and Git versions
         run: |
