@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   check-enginefs-ios:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - name: Check out SwiftTo
