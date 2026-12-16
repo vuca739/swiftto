@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   import-swiftfin:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
       - name: Check out SwiftTo
         uses: actions/checkout@v4
