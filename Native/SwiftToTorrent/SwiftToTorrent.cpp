@@ -9,7 +9,6 @@
 #include <string>
 #include <vector>
 
-#include <boost/date_time/posix_time/posix_time.hpp>
 
 #include "libtorrent/alert.hpp"
 #include "libtorrent/alert_types.hpp"
@@ -304,14 +303,14 @@ int32_t STTorrentReadPiece(
         while (!engine->handle.have_piece(lt::piece_index_t(pieceIndex))) {
             if (std::chrono::steady_clock::now() >= until) return ST_TORRENT_TIMEOUT;
             engine->handle.set_piece_deadline(lt::piece_index_t(pieceIndex), 0);
-            engine->session.wait_for_alert(boost::posix_time::milliseconds(100));
+            engine->session.wait_for_alert(std::chrono::milliseconds(100));
             std::vector<lt::alert*> alerts;
             engine->session.pop_alerts(&alerts);
         }
 
         engine->handle.read_piece(lt::piece_index_t(pieceIndex));
         while (std::chrono::steady_clock::now() < until) {
-            engine->session.wait_for_alert(boost::posix_time::milliseconds(100));
+            engine->session.wait_for_alert(std::chrono::milliseconds(100));
             std::vector<lt::alert*> alerts;
             engine->session.pop_alerts(&alerts);
             for (lt::alert* alert : alerts) {
