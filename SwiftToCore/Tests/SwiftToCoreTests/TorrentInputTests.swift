@@ -20,12 +20,12 @@ final class TorrentInputTests: XCTestCase {
 
     func testAcceptsTorrentFileURL() throws {
         let url = URL(fileURLWithPath: "/tmp/sample.torrent")
-        XCTAssertEqual(try TorrentInput.torrentFile(url), .torrentFile(url))
+        XCTAssertEqual(try TorrentInput.fromTorrentFile(url), .torrentFile(url))
     }
 
     func testRejectsNonTorrentFileURL() {
         XCTAssertThrowsError(
-            try TorrentInput.torrentFile(URL(fileURLWithPath: "/tmp/sample.mp4"))
+            try TorrentInput.fromTorrentFile(URL(fileURLWithPath: "/tmp/sample.mp4"))
         ) { error in
             XCTAssertEqual(error as? TorrentEngineError, .invalidTorrentFile)
         }
