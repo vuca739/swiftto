@@ -60,8 +60,10 @@ public enum TorrentPieceDeadlinePlanner {
         let (absoluteEndBase, endOverflow) = fileOffsetInTorrent.addingReportingOverflow(requestedRange.upperBound)
         guard !startOverflow, !endOverflow else { throw PlanningError.invalidFileLayout }
 
+        let (fileEnd, fileEndOverflow) = fileOffsetInTorrent.addingReportingOverflow(fileSize - 1)
+        guard !fileEndOverflow else { throw PlanningError.invalidFileLayout }
+
         let (lookAheadEnd, lookAheadOverflow) = absoluteEndBase.addingReportingOverflow(lookAheadBytes)
-        let fileEnd = fileOffsetInTorrent + fileSize - 1
         let absoluteEnd = lookAheadOverflow ? fileEnd : min(lookAheadEnd, fileEnd)
 
         let firstPiece = absoluteStart / pieceLength

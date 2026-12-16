@@ -10,8 +10,8 @@ final class TorrentPieceDeadlinePlannerTests: XCTestCase {
             pieceLength: 16_384,
             lookAheadBytes: 0
         )
-        XCTAssertEqual(plan.map(\.pieceIndex), [0])
-        XCTAssertEqual(plan.map(\.deadlineMilliseconds), [1_000])
+        XCTAssertEqual(plan.map(\.pieceIndex), [0, 1])
+        XCTAssertEqual(plan.map(\.deadlineMilliseconds), [1_000, 1_750])
     }
 
     func testMapsFileOffsetAcrossTorrentPieceBoundary() throws {
