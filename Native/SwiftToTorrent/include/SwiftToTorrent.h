@@ -54,6 +54,9 @@ int32_t STTorrentGetFilePath(
 );
 int64_t STTorrentGetFileSize(STTorrentEngine* engine, int32_t fileIndex);
 
+/// Returns the selected file's absolute byte offset within the torrent payload.
+int64_t STTorrentGetFileOffset(STTorrentEngine* engine, int32_t fileIndex);
+
 /// Maps a byte range in a selected torrent file to its first and last pieces.
 int32_t STTorrentMapFileRange(
     STTorrentEngine* engine,
