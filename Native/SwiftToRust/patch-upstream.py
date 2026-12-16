@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Apply the minimal compile fix to the pinned Stremio enginefs checkout.
 
-Upstream f585ab6 references EngineCacheConfig in enginefs/src/lib.rs but
-does not import it when the librqbit-only feature set is used.
+The pinned enginefs source uses EngineCacheConfig through the backend priorities
+module but omits the import in enginefs/src/lib.rs for the librqbit-only build.
 """
 from pathlib import Path
 
@@ -17,13 +17,13 @@ if len(matches) != 1:
 path = matches[0]
 source = path.read_text()
 line = "use crate::backend::priorities::EngineCacheConfig;\n"
-if line in source:
-    print(f"Upstream enginefs patch already applied: {path}")
+if "EngineCacheConfig" in source.split("use crate::backend::{", 1)[0]:
+    print(f"Upstream enginefs import already present: {path}")
     raise SystemExit(0)
 
-anchor = "use crate::backend::{\n"
+anchor = "use crate::backend::{"
 if source.count(anchor) != 1:
-    raise SystemExit("Upstream enginefs import anchor changed; refusing an unsafe patch")
+    raise SystemExit("Upstream enginefs backend import not found exactly once; refusing an unsafe patch")
 
 path.write_text(source.replace(anchor, line + anchor, 1))
 print(f"Applied EngineCacheConfig import fix: {path}")
