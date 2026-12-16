@@ -30,7 +30,7 @@ public actor NativeTorrentEngine: TorrentEngine {
         let deadline = Date().addingTimeInterval(120)
         while Date() < deadline {
             let status = try handle.status()
-            if status.hasMetadata {
+            if status.hasMetadata != 0 {
                 let files = try handle.files()
                 let playable = TorrentFileCatalog(files: files).playableFiles
                 guard !playable.isEmpty else { throw TorrentEngineError.invalidTorrentFile }
@@ -150,7 +150,7 @@ private final class NativeTorrentHandle: @unchecked Sendable {
         guard let pointer else { throw TorrentEngineError.engineUnavailable }
         let count = Int(STTorrentGetFileCount(pointer))
         guard count >= 0 else { throw TorrentEngineError.engineUnavailable }
-        return try (0..<count).compactMap { index in
+        return (0..<count).compactMap { index in
             let size = STTorrentGetFileSize(pointer, Int32(index))
             guard size >= 0 else { return nil }
             var pathBuffer = [CChar](repeating: 0, count: 16_384)
@@ -271,7 +271,11 @@ private final class NativeTorrentByteSource: TorrentByteSource, @unchecked Senda
             pieceLength: pieceLength
         )
         if let firstDeadline = lookAhead.first, let lastDeadline = lookAhead.last {
-            try native.prioritize(first: firstDeadline.pieceIndex, last: lastDeadline.pieceIndex, stepMilliseconds: 750)
+            guard let firstPiece = Int32(exactly: firstDeadline.pieceIndex),
+                  let lastPiece = Int32(exactly: lastDeadline.pieceIndex) else {
+                throw TorrentByteSourceError.invalidRange
+            }
+            try native.prioritize(first: firstPiece, last: lastPiece, stepMilliseconds: 750)
         }
         var output = Data()
         output.reserveCapacity(length)
