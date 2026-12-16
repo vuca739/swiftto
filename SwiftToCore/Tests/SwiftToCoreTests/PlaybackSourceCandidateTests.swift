@@ -66,7 +66,7 @@ final class PlaybackSourceCandidateTests: XCTestCase {
             id: "torrent-1", title: "Film torrent", provider: "Comet",
             url: magnet, kind: .torrentMagnet, quality: "1080p"
         )
-        guard case .torrent(.magnet) = candidate.playbackSource else {
+        guard case .torrent(.magnet(_)) = candidate.playbackSource else {
             return XCTFail("Magnet candidates must resolve to torrent playback")
         }
     }
