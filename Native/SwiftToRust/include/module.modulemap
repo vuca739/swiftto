@@ -1,0 +1,4 @@
+module SwiftToRustTorrent {
+    header "SwiftToRustTorrent.h"
+    export *
+}
