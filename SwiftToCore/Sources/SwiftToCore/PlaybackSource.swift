@@ -3,6 +3,7 @@ import Foundation
 /// A normalized source description shared by Jellyfin and standalone playback.
 public enum PlaybackSource: Equatable, Sendable {
     case jellyfin(itemID: String)
+    case directStream(url: URL, provider: String)
     case torrent(TorrentInput)
 }
 
