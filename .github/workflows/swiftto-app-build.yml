@@ -1,0 +1,39 @@
+name: SwiftTo Full iOS App Build
+
+on:
+  push:
+    paths:
+      - "Vendor/Swiftfin/**"
+      - "SwiftToCore/**"
+      - ".github/workflows/swiftto-app-build.yml"
+  pull_request:
+    paths:
+      - "Vendor/Swiftfin/**"
+      - "SwiftToCore/**"
+      - ".github/workflows/swiftto-app-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-app:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out SwiftTo
+        uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Vendor/Swiftfin/Swiftfin.xcodeproj \
+            -scheme Swiftfin
+      - name: Build Swiftfin app for iOS Simulator
+        run: |
+          xcodebuild build \
+            -project Vendor/Swiftfin/Swiftfin.xcodeproj \
+            -scheme Swiftfin \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
