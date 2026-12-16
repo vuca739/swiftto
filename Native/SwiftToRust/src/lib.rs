@@ -79,14 +79,7 @@ pub extern "C" fn STTorrentGetFileCount(engine: *mut STTorrentEngine) -> c_int {
     if engine.is_null() { return -1; }
     let e = unsafe { &mut *engine };
     let Some(handle) = e.handle.as_ref() else { return 0 };
-    let count = e.runtime.block_on(async {
-        for _ in 0..240 {
-            let files = handle.get_files().await;
-            if !files.is_empty() { return files.len(); }
-            tokio::time::sleep(Duration::from_millis(250)).await;
-        }
-        0
-    });
+    let count = e.runtime.block_on(handle.get_files()).len();
     count.min(c_int::MAX as usize) as c_int
 }
 
@@ -116,8 +109,8 @@ pub extern "C" fn STTorrentReadAt(engine: *mut STTorrentEngine, index: c_int, of
         let mut reader = handle.get_file_reader(index as usize, offset, 1, None, PlaybackIntent::DirectSeek).await?;
         reader.seek(std::io::SeekFrom::Start(offset)).await?;
         let buffer = unsafe { std::slice::from_raw_parts_mut(output, length) };
-        let read = reader.read(buffer).await?;
-        Ok::<usize, anyhow::Error>(read)
+        reader.read_exact(buffer).await?;
+        Ok::<usize, anyhow::Error>(length)
     });
     match result { Ok(n) => n as isize, Err(_) => -3 }
 }
