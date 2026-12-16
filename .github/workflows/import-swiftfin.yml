@@ -1,0 +1,46 @@
+name: Import Swiftfin iOS 16 baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-swiftfin:
+    runs-on: macos-14
+    steps:
+      - name: Check out SwiftTo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Import official Swiftfin 1.6 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch 1.6 https://github.com/jellyfin/Swiftfin.git /tmp/swiftfin
+          mkdir -p Vendor/Swiftfin
+          rsync -a --delete --exclude='.git' /tmp/swiftfin/ Vendor/Swiftfin/
+          cat > Vendor/Swiftfin/UPSTREAM.md <<'EOF'
+          # Upstream source
+
+          This directory is imported from the official jellyfin/Swiftfin repository, tag 1.6.
+          Tag 1.6 is documented by the Swiftfin maintainers as the last release supporting iOS 16.
+          Upstream project license: MPL-2.0. See LICENSE.md in this directory.
+          Do not edit upstream files without recording the changes; keep SwiftTo-specific code outside this directory where possible.
+          EOF
+
+      - name: Commit imported source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Vendor/Swiftfin
+          if git diff --cached --quiet; then
+            echo "Swiftfin source is already up to date."
+            exit 0
+          fi
+          git commit -m "Import Swiftfin 1.6 iOS 16 baseline"
+          git push
