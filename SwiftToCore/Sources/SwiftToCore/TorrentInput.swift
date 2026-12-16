@@ -21,7 +21,7 @@ public enum TorrentInput: Equatable, Sendable {
         return .magnet(trimmed)
     }
 
-    public static func fromTorrentFile(_ url: URL) throws -> TorrentInput {
+    public static func torrentFile(_ url: URL) throws -> TorrentInput {
         guard url.isFileURL, url.pathExtension.lowercased() == "torrent" else {
             throw TorrentEngineError.invalidTorrentFile
         }
