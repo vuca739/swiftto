@@ -16,24 +16,64 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: swiftto-ios-app-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-ios-app:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out SwiftTo
         uses: actions/checkout@v4
-      - name: Show Xcode version
-        run: xcodebuild -version
+
+      - name: Show Xcode and Git versions
+        run: |
+          xcodebuild -version
+          git --version
+
+      - name: Cache Swift Package checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-source-packages
+          key: ${{ runner.os }}-swiftpm-${{ hashFiles('Vendor/Swiftfin/Swiftfin.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-swiftpm-
+
       - name: Resolve Swift packages
+        timeout-minutes: 25
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+          GIT_HTTP_LOW_SPEED_TIME: "60"
         run: |
-          xcodebuild -resolvePackageDependencies \
-            -project Vendor/Swiftfin/Swiftfin.xcodeproj \
-            -scheme Swiftfin
+          set -euo pipefail
+          mkdir -p .ci-source-packages
+          for attempt in 1 2 3; do
+            echo "SwiftPM resolution attempt ${attempt}/3"
+            if xcodebuild -resolvePackageDependencies \
+              -project Vendor/Swiftfin/Swiftfin.xcodeproj \
+              -scheme Swiftfin \
+              -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
+              -scmProvider system; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Swift package resolution failed after 3 attempts." >&2
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+
       - name: Build Swiftfin app for iOS Simulator
+        timeout-minutes: 30
         run: |
+          set -euo pipefail
           xcodebuild build \
             -project Vendor/Swiftfin/Swiftfin.xcodeproj \
             -scheme Swiftfin \
             -destination 'generic/platform=iOS Simulator' \
+            -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
+            -disableAutomaticPackageResolution \
             CODE_SIGNING_ALLOWED=NO
