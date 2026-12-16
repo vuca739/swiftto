@@ -35,6 +35,9 @@ STTorrentEngine* STTorrentCreate(const char* saveDirectory);
 /// Adds one magnet link. Any previous torrent in this engine is removed first.
 int32_t STTorrentStartMagnet(STTorrentEngine* engine, const char* magnetURI);
 
+/// Adds a local .torrent metadata file from the app's document picker.
+int32_t STTorrentStartTorrentFile(STTorrentEngine* engine, const char* torrentFilePath);
+
 /// Stops and removes the current torrent, keeping the session alive.
 void STTorrentStop(STTorrentEngine* engine);
 

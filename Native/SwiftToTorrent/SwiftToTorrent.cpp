@@ -87,6 +87,34 @@ int32_t STTorrentStartMagnet(STTorrentEngine* engine, const char* magnetURI) {
     }
 }
 
+int32_t STTorrentStartTorrentFile(STTorrentEngine* engine, const char* torrentFilePath) {
+    if (engine == nullptr || torrentFilePath == nullptr || torrentFilePath[0] == '\\0') {
+        return ST_TORRENT_INVALID_ARGUMENT;
+    }
+
+    std::lock_guard<std::mutex> lock(engine->mutex);
+    try {
+        if (engine->handle.is_valid()) {
+            engine->session.remove_torrent(engine->handle);
+            engine->handle = lt::torrent_handle();
+        }
+
+        lt::error_code error;
+        auto info = std::make_shared<lt::torrent_info>(std::string(torrentFilePath), error);
+        if (error || !info->is_valid()) return ST_TORRENT_INVALID_ARGUMENT;
+
+        lt::add_torrent_params params;
+        params.ti = std::move(info);
+        params.save_path = engine->saveDirectory;
+        params.max_connections = 16;
+        engine->handle = engine->session.add_torrent(std::move(params), error);
+        if (error || !engine->handle.is_valid()) return ST_TORRENT_ENGINE_ERROR;
+        return ST_TORRENT_OK;
+    } catch (...) {
+        return ST_TORRENT_ENGINE_ERROR;
+    }
+}
+
 void STTorrentStop(STTorrentEngine* engine) {
     if (engine == nullptr) return;
     std::lock_guard<std::mutex> lock(engine->mutex);
