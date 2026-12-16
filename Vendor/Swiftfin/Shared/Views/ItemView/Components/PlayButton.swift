@@ -10,6 +10,11 @@ import Defaults
 import JellyfinAPI
 import Logging
 import SwiftUI
+#if os(iOS)
+import AVKit
+import SwiftToCore
+import UniformTypeIdentifiers
+#endif
 
 struct PlayButton: View {
 
@@ -21,6 +26,11 @@ struct PlayButton: View {
 
     @Router
     private var router
+
+    #if os(iOS)
+    @State
+    private var isPresentingTorrentPlayback = false
+    #endif
 
     private var mediaSource: String? {
         guard provider.mediaPlayerItemProvider?.item.mediaSources?.count ?? 0 > 1 else { return nil }
@@ -158,8 +168,214 @@ struct PlayButton: View {
         HStack(alignment: .center, spacing: UIDevice.isTV ? 30 : 10) {
             playButton
 
+            #if os(iOS)
+            Button {
+                isPresentingTorrentPlayback = true
+            } label: {
+                Label("Torrent", systemImage: "magnet")
+                    .font(.callout.weight(.semibold))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .backport
+                    .glassEffect(
+                        .regular.selection(tint: .gray.opacity(0.3), foregroundColor: .primary),
+                        in: .capsule
+                    )
+            }
+            .buttonStyle(BasicHoverButtonStyle())
+            .buttonBorderShape(.capsule)
+            .sheet(isPresented: $isPresentingTorrentPlayback) {
+                TorrentPlaybackSheet(title: provider.item.displayTitle)
+            }
+            #endif
+
             versionMenu
         }
         .frame(height: UIDevice.isTV ? 75 : 44)
     }
 }
+
+
+#if os(iOS)
+@available(iOS 16.0, *)
+private struct TorrentPlaybackSheet: View {
+    let title: String
+
+    @Environment(\.dismiss)
+    private var dismiss
+
+    @State private var magnetURI = ""
+    @State private var files: [TorrentFileDescriptor] = []
+    @State private var player: AVPlayer?
+    @State private var isPreparing = false
+    @State private var errorMessage: String?
+    @State private var isImportingTorrent = false
+
+    private let engine = NativeTorrentEngine()
+    private var torrentType: UTType { UTType(filenameExtension: "torrent") ?? .data }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                if let player {
+                    VideoPlayer(player: player)
+                        .frame(minHeight: 220)
+                }
+
+                if files.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Magnet link")
+                            .font(.headline)
+                        TextField("magnet:?xt=urn:btih:…", text: $magnetURI, axis: .vertical)
+                            .textFieldStyle(.roundedBorder)
+                            .lineLimit(2...4)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+
+                        Button {
+                            Task {
+                                do {
+                                    let input = try TorrentInput.parseMagnet(magnetURI)
+                                    await prepare(input)
+                                } catch {
+                                    errorMessage = error.localizedDescription
+                                }
+                            }
+                        } label: {
+                            Label("Find torrent files", systemImage: "magnifyingglass")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(magnetURI.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isPreparing)
+
+                        Button {
+                            isImportingTorrent = true
+                        } label: {
+                            Label("Open .torrent file", systemImage: "doc")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isPreparing)
+                    }
+                    .padding(.horizontal)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Choose the video file to play")
+                            .font(.headline)
+                        Text("No file is selected automatically.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        List(files) { file in
+                            Button {
+                                Task { await play(file) }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(URL(fileURLWithPath: file.path).lastPathComponent)
+                                        .font(.body)
+                                        .lineLimit(2)
+                                    Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .disabled(isPreparing)
+                        }
+                        .listStyle(.plain)
+                    }
+                    .padding(.horizontal)
+                }
+
+                if isPreparing {
+                    ProgressView("Preparing torrent…")
+                        .padding(.bottom)
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+                if !files.isEmpty {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("New link") {
+                            Task {
+                                await engine.stop()
+                                player?.pause()
+                                player = nil
+                                files = []
+                                errorMessage = nil
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .fileImporter(
+            isPresented: $isImportingTorrent,
+            allowedContentTypes: [torrentType],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case let .success(urls):
+                guard let url = urls.first else { return }
+                Task {
+                    do {
+                        let input = try TorrentInput.fromTorrentFile(url)
+                        await prepare(input)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                }
+            case let .failure(error):
+                errorMessage = error.localizedDescription
+            }
+        }
+        .onDisappear {
+            player?.pause()
+            Task { await engine.stop() }
+        }
+    }
+
+    @MainActor
+    private func prepare(_ input: TorrentInput) async {
+        isPreparing = true
+        errorMessage = nil
+        files = []
+        do {
+            let foundFiles = try await engine.prepare(input: input, policy: .constrainedDevice)
+            files = foundFiles
+            if foundFiles.isEmpty {
+                errorMessage = "No playable video files were found."
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isPreparing = false
+    }
+
+    @MainActor
+    private func play(_ file: TorrentFileDescriptor) async {
+        isPreparing = true
+        errorMessage = nil
+        do {
+            let url = try await engine.play(file: file)
+            let newPlayer = AVPlayer(url: url)
+            player = newPlayer
+            newPlayer.play()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isPreparing = false
+    }
+}
+#endif
