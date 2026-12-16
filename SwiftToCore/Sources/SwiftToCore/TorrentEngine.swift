@@ -15,4 +15,5 @@ public enum TorrentEngineError: Error, Equatable {
     case invalidTorrentFile
     case engineUnavailable
     case playbackTransitionInProgress
+    case fileSelectionRequired
 }
