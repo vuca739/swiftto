@@ -78,4 +78,5 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
             -disableAutomaticPackageResolution \
+            -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO
