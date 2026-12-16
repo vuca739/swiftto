@@ -3,12 +3,14 @@ import XCTest
 
 final class StremioStreamParserTests: XCTestCase {
     func testParsesDirectLinksAndKeepsProviderLabels() throws {
-        let data = Data(#"{
+        let data = Data(#"""
+        {
           "streams": [
             {"name":"Comet","title":"1080p • WEB-DL","url":"https://cdn.example/movie.m3u8"},
             {"name":"AIOStreams","title":"4K HDR","url":"https://cdn.example/movie-4k.mp4"}
           ]
-        }"#.utf8)
+        }
+        """#.utf8)
 
         let results = try StremioStreamParser.parse(data: data, providerFallback: "Addon")
         XCTAssertEqual(results.count, 2)
@@ -32,13 +34,15 @@ final class StremioStreamParserTests: XCTestCase {
     }
 
     func testInvalidStreamsAreSkippedWithoutLosingValidChoices() throws {
-        let data = Data(#"{
+        let data = Data(#"""
+        {
           "streams": [
             {"name":"Bad","title":"Unsupported","url":"file:///etc/passwd"},
             {"name":"Good","title":"720p","url":"https://cdn.example/good.mp4"},
             {"name":"Bad hash","infoHash":"not-a-hash"}
           ]
-        }"#.utf8)
+        }
+        """#.utf8)
 
         let results = try StremioStreamParser.parse(data: data, providerFallback: "Addon")
         XCTAssertEqual(results.count, 1)
