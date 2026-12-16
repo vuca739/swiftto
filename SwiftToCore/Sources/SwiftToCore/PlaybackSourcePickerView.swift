@@ -19,11 +19,16 @@ public struct PlaybackSourcePickerView: View {
     public var body: some View {
         List {
             if candidates.isEmpty {
-                ContentUnavailableView(
-                    "No playable sources",
-                    systemImage: "video.slash",
-                    description: Text("Try another provider or check the addon configuration.")
-                )
+                VStack(spacing: 8) {
+                    Label("No playable sources", systemImage: "video.slash")
+                        .font(.headline)
+                    Text("Try another provider or check the addon configuration.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
             } else {
                 Section("Choose a source") {
                     ForEach(candidates) { candidate in
