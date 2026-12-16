@@ -24,6 +24,16 @@ pub struct STTorrentFileInfo {
     pub size: u64,
 }
 
+fn default_trackers() -> Vec<String> {
+    [
+        "udp://tracker.opentrackr.org:1337/announce",
+        "udp://tracker.openbittorrent.com:80/announce",
+        "http://tracker.openbittorrent.com:80/announce",
+        "udp://tracker.torrent.eu.org:451/announce",
+        "udp://tracker.tiny-vps.com:6969/announce",
+    ].iter().map(|value| (*value).to_owned()).collect()
+}
+
 fn c_string<'a>(value: *const c_char) -> anyhow::Result<&'a str> {
     if value.is_null() { anyhow::bail!("null string"); }
     Ok(unsafe { CStr::from_ptr(value) }.to_str()?)
@@ -50,7 +60,7 @@ pub extern "C" fn STTorrentStartMagnet(engine: *mut STTorrentEngine, magnet: *co
         let e = unsafe { &mut *engine };
         let source = match c_string(magnet) { Ok(s) => TorrentSource::Url(s.to_owned()), Err(_) => return -2 };
         e.handle = None;
-        match e.runtime.block_on(e.backend.add_torrent(source, Vec::new())) {
+        match e.runtime.block_on(e.backend.add_torrent(source, default_trackers())) {
             Ok(handle) => { e.handle = Some(handle); 0 },
             Err(_) => -3,
         }
