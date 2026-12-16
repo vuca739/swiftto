@@ -231,7 +231,20 @@ public actor StremioAddonClient {
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.setValue("SwiftTo/1.0", forHTTPHeaderField: "User-Agent")
 
-            let (data, response) = try await session.data(for: request)
+            let (data, response): (Data, URLResponse) = try await withCheckedThrowingContinuation { continuation in
+                let task = session.dataTask(with: request) { data, response, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                        return
+                    }
+                    guard let data, let response else {
+                        continuation.resume(throwing: StremioAddonClientError.invalidResponse)
+                        return
+                    }
+                    continuation.resume(returning: (data, response))
+                }
+                task.resume()
+            }
             guard let http = response as? HTTPURLResponse else {
                 throw StremioAddonClientError.invalidResponse
             }
