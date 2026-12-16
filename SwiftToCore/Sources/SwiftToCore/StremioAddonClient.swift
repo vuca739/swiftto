@@ -151,13 +151,16 @@ public actor StremioAddonClient {
         contentType: StremioContentType,
         contentID: String
     ) throws -> URL {
-        guard isValidContentID(contentID),
-              var components = URLComponents(string: baseURL),
-              let scheme = components.scheme?.lowercased(),
-              scheme == "https" || scheme == "http",
-              components.host != nil,
-              components.user == nil,
-              components.password == nil
+        guard isValidContentID(contentID) else {
+            throw StremioAddonClientError.invalidContentID
+        }
+        guard
+            var components = URLComponents(string: baseURL),
+            let scheme = components.scheme?.lowercased(),
+            scheme == "https" || scheme == "http",
+            components.host != nil,
+            components.user == nil,
+            components.password == nil
         else {
             throw StremioAddonClientError.invalidAddonConfiguration
         }
