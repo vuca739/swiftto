@@ -146,6 +146,22 @@ public actor StremioAddonClient {
         return orderedResults.compactMap { $0 }
     }
 
+    /// Flattens successful addon responses into the list shown in the source picker.
+    /// Candidate IDs are addon-prefixed, so the same stream index from two addons
+    /// remains independently selectable.
+    public func searchCandidates(
+        addons: [StremioAddonConfiguration],
+        contentType: StremioContentType,
+        contentID: String
+    ) async -> [PlaybackSourceCandidate] {
+        let results = await search(
+            addons: addons,
+            contentType: contentType,
+            contentID: contentID
+        )
+        return results.flatMap(\.candidates)
+    }
+
     public static func streamURL(
         baseURL: String,
         contentType: StremioContentType,
