@@ -62,27 +62,46 @@ jobs:
           cmake --build .build/libtorrent-ios --parallel 3
           cmake --install .build/libtorrent-ios
 
-      - name: Package device XCFramework
+      - name: Compile bridge and package SwiftToTorrent XCFramework
         run: |
           set -euxo pipefail
-          mkdir -p .build/stage/include/boost .build/stage/licenses
+          mkdir -p .build/stage/include/boost .build/stage/licenses .build/output
           cp -R /opt/homebrew/opt/boost/include/boost .build/stage/include/
           curl -fsSL https://www.boost.org/LICENSE_1_0.txt -o .build/stage/licenses/Boost-1.0.txt
           cp .build/libtorrent/COPYING .build/stage/licenses/libtorrent-COPYING.txt
-          mkdir -p .build/output
-          xcodebuild -create-xcframework \
-            -library .build/stage/lib/libtorrent-rasterbar.a \
-            -headers .build/stage/include \
-            -output .build/output/libtorrent.xcframework
-          file .build/stage/lib/libtorrent-rasterbar.a
-          xcrun --sdk iphoneos lipo -info .build/stage/lib/libtorrent-rasterbar.a
 
-      - name: Upload iOS XCFramework
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang++ \
+            -std=c++17 \
+            -arch arm64 \
+            -isysroot "$SDK" \
+            -miphoneos-version-min=16.0 \
+            -fvisibility=hidden \
+            -I .build/stage/include \
+            -I /opt/homebrew/opt/boost/include \
+            -I Native/SwiftToTorrent/include \
+            -c Native/SwiftToTorrent/SwiftToTorrent.cpp \
+            -o .build/stage/SwiftToTorrent.o
+
+          libtool -static \
+            -o .build/stage/lib/libSwiftToTorrent.a \
+            .build/stage/SwiftToTorrent.o \
+            .build/stage/lib/libtorrent-rasterbar.a
+
+          xcodebuild -create-xcframework \
+            -library .build/stage/lib/libSwiftToTorrent.a \
+            -headers Native/SwiftToTorrent/include \
+            -output .build/output/SwiftToTorrent.xcframework
+
+          file .build/stage/lib/libSwiftToTorrent.a
+          xcrun --sdk iphoneos lipo -info .build/stage/lib/libSwiftToTorrent.a
+
+      - name: Upload SwiftTo torrent engine XCFramework
         uses: actions/upload-artifact@v4
         with:
-          name: libtorrent-ios-arm64
+          name: swiftto-torrent-ios-arm64
           path: |
-            .build/output/libtorrent.xcframework
+            .build/output/SwiftToTorrent.xcframework
             .build/stage/licenses
           if-no-files-found: error
           retention-days: 14
