@@ -54,6 +54,9 @@ int32_t STTorrentGetFilePath(
 );
 int64_t STTorrentGetFileSize(STTorrentEngine* engine, int32_t fileIndex);
 
+/// Disables all other payload files and enables only the selected file.
+int32_t STTorrentSelectFile(STTorrentEngine* engine, int32_t fileIndex);
+
 /// Returns the selected file's absolute byte offset within the torrent payload.
 int64_t STTorrentGetFileOffset(STTorrentEngine* engine, int32_t fileIndex);
 

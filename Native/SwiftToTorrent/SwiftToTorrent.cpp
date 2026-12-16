@@ -210,6 +210,26 @@ int64_t STTorrentGetFileSize(STTorrentEngine* engine, int32_t fileIndex) {
     }
 }
 
+int32_t STTorrentSelectFile(STTorrentEngine* engine, int32_t fileIndex) {
+    if (engine == nullptr || fileIndex < 0) return ST_TORRENT_INVALID_ARGUMENT;
+    std::lock_guard<std::mutex> lock(engine->mutex);
+    try {
+        if (!engine->handle.is_valid()) return invalidState();
+        const auto info = engine->handle.torrent_file();
+        if (!info) return ST_TORRENT_NOT_READY;
+        if (fileIndex >= info->num_files()) return ST_TORRENT_INVALID_ARGUMENT;
+
+        std::vector<lt::download_priority_t> priorities(
+            static_cast<size_t>(info->num_files()), lt::dont_download
+        );
+        priorities[static_cast<size_t>(fileIndex)] = lt::default_priority;
+        engine->handle.prioritize_files(priorities);
+        return ST_TORRENT_OK;
+    } catch (...) {
+        return ST_TORRENT_ENGINE_ERROR;
+    }
+}
+
 int64_t STTorrentGetFileOffset(STTorrentEngine* engine, int32_t fileIndex) {
     if (engine == nullptr) return ST_TORRENT_INVALID_ARGUMENT;
     std::lock_guard<std::mutex> lock(engine->mutex);
