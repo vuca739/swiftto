@@ -20,7 +20,7 @@ public actor PlaybackCoordinator {
     }
 
     public func startTorrentFile(_ fileURL: URL) async throws -> ResolvedPlayback {
-        try await startTorrent(input: TorrentInput.torrentFile(fileURL))
+        try await startTorrent(input: TorrentInput.fromTorrentFile(fileURL))
     }
 
     public func startTorrent(input: TorrentInput) async throws -> ResolvedPlayback {
