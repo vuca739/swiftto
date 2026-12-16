@@ -9,7 +9,7 @@ on:
       - "Native/SwiftToTorrent/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ios-arm64:
@@ -153,3 +153,16 @@ jobs:
             .build/stage/licenses
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish reusable XCFramework release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          cd .build/output
+          ditto -c -k --sequesterRsrc --keepParent SwiftToTorrent.xcframework SwiftToTorrent.xcframework.zip
+          shasum -a 256 SwiftToTorrent.xcframework.zip
+          TAG="torrent-engine-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" SwiftToTorrent.xcframework.zip \
+            --title "SwiftTo Torrent Engine build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated iOS 16+ XCFramework build. Includes iOS arm64 device and iOS Simulator arm64 slices. Source commit: ${GITHUB_SHA}."
