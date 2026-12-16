@@ -85,7 +85,7 @@ jobs:
             -project Vendor/Swiftfin/Swiftfin.xcodeproj \
             -scheme Swiftfin \
             -destination 'generic/platform=iOS Simulator' \
-            -arch arm64 \
+            ARCHS=arm64 \
             -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
             -disableAutomaticPackageResolution \
             -skipMacroValidation \
