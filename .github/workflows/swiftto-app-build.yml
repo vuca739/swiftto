@@ -11,6 +11,7 @@ on:
     paths:
       - "Vendor/Swiftfin/**"
       - "SwiftToCore/**"
+      - "Native/SwiftToRust/**"
       - ".github/workflows/swiftto-app-build.yml"
   workflow_dispatch:
 
@@ -33,6 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          cargo fetch --manifest-path Native/SwiftToRust/Cargo.toml
+          python3 Native/SwiftToRust/patch-upstream.py
           cargo build --release --manifest-path Native/SwiftToRust/Cargo.toml --target aarch64-apple-ios
           cargo build --release --manifest-path Native/SwiftToRust/Cargo.toml --target aarch64-apple-ios-sim
           mkdir -p SwiftToCore/Binaries
