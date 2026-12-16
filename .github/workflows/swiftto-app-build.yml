@@ -67,7 +67,7 @@ jobs:
               -project Vendor/Swiftfin/Swiftfin.xcodeproj \
               -scheme Swiftfin \
               -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
-              -scmProvider system \\\n              -onlyUsePackageVersionsFromResolvedFile; then
+              -scmProvider system -onlyUsePackageVersionsFromResolvedFile; then
               exit 0
             fi
             if [ "$attempt" -eq 3 ]; then
