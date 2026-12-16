@@ -4,7 +4,7 @@ import PackageDescription
 var swiftToTargets: [Target] = []
 
 #if os(Linux)
-// Linux runs the platform-independent core tests without downloading the iOS-only XCFramework.
+// Linux runs platform-independent tests without downloading or linking iOS binaries.
 swiftToTargets = [
     .target(name: "SwiftToCore", path: "Sources/SwiftToCore"),
     .testTarget(
@@ -16,13 +16,12 @@ swiftToTargets = [
 #else
 swiftToTargets = [
     .binaryTarget(
-        name: "SwiftToTorrent",
-        url: "https://github.com/vuca739/swiftto/releases/download/torrent-engine-build-12/SwiftToTorrent.xcframework.zip",
-        checksum: "0402a5dc8f43e4cee5b571de9ec75e31047ff070b8892634abc637e035fe2785"
+        name: "SwiftToRustTorrent",
+        path: "Binaries/SwiftToRustTorrent.xcframework"
     ),
     .target(
         name: "SwiftToCore",
-        dependencies: ["SwiftToTorrent"],
+        dependencies: ["SwiftToRustTorrent"],
         path: "Sources/SwiftToCore"
     ),
     .testTarget(
