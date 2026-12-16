@@ -47,7 +47,7 @@ public enum StremioStreamParser {
 
                 if let kind,
                    let candidate = try? PlaybackSourceCandidate(
-                    id: "stream-\(index)",
+                    id: "\(idPrefix)-\(index)",
                     title: displayTitle,
                     provider: providerName,
                     url: url,
@@ -64,7 +64,7 @@ public enum StremioStreamParser {
                isBTIH(infoHash),
                let magnet = URL(string: "magnet:?xt=urn:btih:\(infoHash.lowercased())"),
                let candidate = try? PlaybackSourceCandidate(
-                id: "stream-\(index)",
+                id: "\(idPrefix)-\(index)",
                 title: displayTitle,
                 provider: providerName,
                 url: magnet,
