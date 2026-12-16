@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build-ios-app:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Check out SwiftTo
@@ -92,5 +92,4 @@ jobs:
             -clonedSourcePackagesDirPath "$PWD/.ci-source-packages" \
             -disableAutomaticPackageResolution \
             -skipMacroValidation \
-            'EXCLUDED_ARCHS[sdk=iphonesimulator*]=x86_64' \
             CODE_SIGNING_ALLOWED=NO
