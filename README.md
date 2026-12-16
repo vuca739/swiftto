@@ -21,7 +21,7 @@ A Swiftfin-based iPad app for a unified Jellyfin and standalone torrent viewing 
 - [x] .torrent file URL validation.
 - [x] Single-session playback coordinator and engine adapter contract.
 - [x] Constrained-device policy defaults: 32 MiB memory buffer, 512 MiB disk-cache cap, 16 peers.
-- [x] HTTP byte-range parser for the future local playback bridge.
+- [x] HTTP byte-range parser for the future local playback bridge.\n- [x] Bounded byte-range-to-piece deadline planner with look-ahead and per-request piece cap.
 - [x] Unit tests for source validation, resource policy, and byte ranges.
 
 ## Not implemented yet
