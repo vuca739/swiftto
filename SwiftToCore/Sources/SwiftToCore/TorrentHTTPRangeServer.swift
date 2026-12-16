@@ -9,11 +9,13 @@ public final class TorrentHTTPRangeServer: @unchecked Sendable {
     private let source: TorrentByteSource
     private let queue = DispatchQueue(label: "SwiftTo.TorrentHTTPRangeServer")
     private let token: String
+    private let contentType: String
     private let listener: NWListener
     private let chunkSize = 256 * 1_024
 
-    public init(source: TorrentByteSource) throws {
+    public init(source: TorrentByteSource, contentType: String = "video/mp4") throws {
         self.source = source
+        self.contentType = contentType
         self.token = UUID().uuidString.lowercased()
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -103,7 +105,6 @@ public final class TorrentHTTPRangeServer: @unchecked Sendable {
             }
         }
 
-        let contentType = Self.contentType(for: path)
         let range: ClosedRange<Int64>
         let status: Int
         if let rangeHeader {
