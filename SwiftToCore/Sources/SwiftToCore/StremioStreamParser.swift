@@ -5,7 +5,8 @@ import Foundation
 public enum StremioStreamParser {
     public static func parse(
         data: Data,
-        providerFallback: String
+        providerFallback: String,
+        idPrefix: String = "stream"
     ) throws -> [PlaybackSourceCandidate] {
         let object = try JSONSerialization.jsonObject(with: data)
         guard
