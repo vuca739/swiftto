@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/libtorrent-ios.yml"
       - "Vendor/Libtorrent/**"
+      - "Native/SwiftToTorrent/**"
 
 permissions:
   contents: read
