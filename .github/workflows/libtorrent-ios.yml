@@ -27,7 +27,7 @@ jobs:
         env:
           LIBTORRENT_COMMIT: c7789c71b312760e31b4ea5a11104fb2070f043a
         run: |
-          git clone https://github.com/arvidn/libtorrent.git .build/libtorrent
+          git clone --recurse-submodules https://github.com/arvidn/libtorrent.git .build/libtorrent
           git -C .build/libtorrent checkout "$LIBTORRENT_COMMIT"
           test "$(git -C .build/libtorrent rev-parse HEAD)" = "$LIBTORRENT_COMMIT"
 
