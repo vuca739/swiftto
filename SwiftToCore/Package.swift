@@ -5,5 +5,12 @@ let package = Package(
     name: "SwiftToCore",
     platforms: [.iOS(.v16)],
     products: [.library(name: "SwiftToCore", targets: ["SwiftToCore"])],
-    targets: [.target(name: "SwiftToCore", path: "Sources/SwiftToCore")]
+    targets: [
+        .target(name: "SwiftToCore", path: "Sources/SwiftToCore"),
+        .testTarget(
+            name: "SwiftToCoreTests",
+            dependencies: ["SwiftToCore"],
+            path: "Tests/SwiftToCoreTests"
+        )
+    ]
 )

@@ -1,0 +1,26 @@
+name: SwiftTo Core Tests
+
+on:
+  push:
+    paths:
+      - "SwiftToCore/**"
+      - ".github/workflows/swiftto-core.yml"
+  pull_request:
+    paths:
+      - "SwiftToCore/**"
+      - ".github/workflows/swiftto-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-core:
+    runs-on: macos-14
+    steps:
+      - name: Check out SwiftTo
+        uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+      - name: Run Swift package tests
+        run: swift test --package-path SwiftToCore

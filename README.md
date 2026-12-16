@@ -13,32 +13,31 @@ A Swiftfin-based iPad app exploring a unified Jellyfin and standalone torrent vi
 - AIOStreams / Comet stream discovery integration.
 - No mandatory Jellyfin server, always-on PC/VPS, or debrid account.
 - Foreground-first torrent playback; iOS may suspend background work.
-- Bounded memory and cache, with only one active playback session.
+- Bounded memory and disk cache, with only one active playback session.
 - Subtitles and watch history.
 
-## Architecture direction
-1. Keep the Swiftfin client and playback experience as the baseline.
-2. Isolate torrent functionality behind a dedicated engine adapter.
-3. Normalize Jellyfin and torrent results into a shared playback handoff.
-4. Enforce one active torrent and explicit cache limits.
-5. Keep stream discovery separate from the playback engine.
+## Repository layout
+- `Vendor/Swiftfin`: imported official Swiftfin 1.6 source (MPL-2.0).
+- `SwiftToCore`: SwiftTo source normalization, torrent input validation, playback coordination, and constrained-device policy.
 
-## Compatibility and engineering constraints
-- Verify the selected Swiftfin revision and deployment target against iPadOS 16 before integration.
-- Evaluate torrent engines for license compatibility, iOS sandbox support, ARM64, sequential streaming, and memory footprint.
-- Do not claim background downloading while the app is suspended.
-- Validate builds and playback on the A9X / 2 GB RAM target.
+## Implemented
+- [x] Import official Swiftfin 1.6 source into `Vendor/Swiftfin`.
+- [x] Normalize magnet and .torrent-file input types.
+- [x] Validate magnet info-hash and .torrent file URL type.
+- [x] Define constrained-device playback policy: 32 MiB memory buffer, 512 MiB disk cache cap, 16 peer connections.
+- [x] Enforce one active torrent session and reject overlapping start transitions.
+- [x] Add Swift package unit tests and a macOS CI workflow.
 
-## Milestones
-- [x] Create project repository and document target requirements.
-- [ ] Select and pin an iOS 16-compatible Swiftfin baseline.
-- [ ] Audit candidate torrent engines and licenses.
-- [ ] Add a shared source / playback interface.
-- [ ] Add magnet and .torrent ingestion.
-- [ ] Add AIOStreams / Comet-compatible discovery.
-- [ ] Implement foreground sequential playback and bounded cache.
-- [ ] Add subtitles, history, and low-memory behavior.
-- [ ] Build and test on the target iPad.
+## Not implemented yet
+- [ ] Select, license-audit, and integrate a real iOS torrent engine.
+- [ ] Connect the SwiftToCore package to the Swiftfin app target and UI.
+- [ ] Implement the local HTTP playback bridge and sequential piece scheduling.
+- [ ] Add AIOStreams / Comet discovery and result normalization.
+- [ ] Add subtitle selection and persistent watch history.
+- [ ] Build the complete iOS app and test playback on the A9X iPad.
 
-## Current status
-Repository initialized. Swiftfin source has not yet been imported, and no torrent engine is integrated.
+## Important limitations
+The current torrent engine is an interface only; it does not download or play torrents yet. The cache values are policy limits that a concrete engine must enforce. iOS may suspend the app in the background, so torrent playback is foreground-first.
+
+## Upstream
+Swiftfin source is in `Vendor/Swiftfin`. See `Vendor/Swiftfin/UPSTREAM.md` and its `LICENSE.md`.
