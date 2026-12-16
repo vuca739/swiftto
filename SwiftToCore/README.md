@@ -1,5 +1,11 @@
 # SwiftToCore
 
-A small iOS 16-compatible Swift package defining the app's source and torrent-engine boundaries.
+Platform-neutral playback and torrent coordination primitives for SwiftTo.
 
-This is architecture scaffolding only: it does not contain a torrent engine or playable torrent implementation yet. The app must provide a concrete `TorrentEngine` adapter after the engine audit.
+Run tests with:
+
+```sh
+swift test --package-path SwiftToCore
+```
+
+HTTPByteRangeResponse prepares the metadata for an HTTP 206 response. It does not open a socket or read torrent data; those belong to the app-side playback bridge.

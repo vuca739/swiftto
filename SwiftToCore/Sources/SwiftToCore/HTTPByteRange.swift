@@ -42,3 +42,30 @@ public enum HTTPByteRange {
         return start...end
     }
 }
+
+/// HTTP metadata for a successful single-range response (RFC 9110).
+/// The caller remains responsible for writing exactly the requested bytes.
+public struct HTTPByteRangeResponse: Equatable, Sendable {
+    public let statusCode: Int
+    public let headers: [String: String]
+    public let byteRange: ClosedRange<Int64>
+
+    public init(range: ClosedRange<Int64>, fileSize: Int64, contentType: String = "video/mp4") throws {
+        guard fileSize > 0,
+              range.lowerBound >= 0,
+              range.upperBound >= range.lowerBound,
+              range.upperBound < fileSize else {
+            throw HTTPByteRange.RangeError.unsatisfiable
+        }
+
+        let length = range.upperBound - range.lowerBound + 1
+        self.statusCode = 206
+        self.byteRange = range
+        self.headers = [
+            "Accept-Ranges": "bytes",
+            "Content-Range": "bytes \(range.lowerBound)-\(range.upperBound)/\(fileSize)",
+            "Content-Length": String(length),
+            "Content-Type": contentType
+        ]
+    }
+}

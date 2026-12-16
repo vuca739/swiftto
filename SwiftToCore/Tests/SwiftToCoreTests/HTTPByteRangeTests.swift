@@ -27,4 +27,18 @@ final class HTTPByteRangeTests: XCTestCase {
             XCTAssertEqual(error as? HTTPByteRange.RangeError, .unsatisfiable)
         }
     }
+
+    func testBuildsPartialContentHeaders() throws {
+        let response = try HTTPByteRangeResponse(range: 100...199, fileSize: 1000)
+        XCTAssertEqual(response.statusCode, 206)
+        XCTAssertEqual(response.headers["Accept-Ranges"], "bytes")
+        XCTAssertEqual(response.headers["Content-Range"], "bytes 100-199/1000")
+        XCTAssertEqual(response.headers["Content-Length"], "100")
+        XCTAssertEqual(response.headers["Content-Type"], "video/mp4")
+        XCTAssertEqual(response.byteRange, 100...199)
+    }
+
+    func testRejectsOutOfBoundsResponseRange() {
+        XCTAssertThrowsError(try HTTPByteRangeResponse(range: 900...1000, fileSize: 1000))
+    }
 }
