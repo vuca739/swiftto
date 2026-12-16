@@ -47,11 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           # SwiftFormat and SwiftLint are preinstalled on the GitHub macOS runner.
-          # Install only SwiftGen to avoid rebuilding SwiftFormat from source on Intel.
           brew install carthage swiftgen
           swiftformat --version
           swiftlint version
-          swiftgen version
+          swiftgen --version
           cd Vendor/Swiftfin
           carthage version
           carthage bootstrap --use-xcframeworks --platform iOS --cache-builds
